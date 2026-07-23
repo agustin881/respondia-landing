@@ -49,7 +49,7 @@
   :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
 
   /* ===== cabina de mando (barra superior en tinta) ===== */
-  header{position:sticky;top:0;z-index:30;
+  header{position:relative;z-index:30;
     background:linear-gradient(180deg,var(--tinta) 0%,var(--tinta-2) 100%);
     border-bottom:1px solid rgba(255,255,255,.06);
     box-shadow:0 6px 24px -12px rgba(18,21,31,.5)}
@@ -298,6 +298,18 @@
     .modal>div{max-height:88vh;overflow:auto}
   }
   @media(max-width:560px){.stats{gap:8px}.stat{min-width:86px}}
+  /* --- autocompletado de publicaciones al escribir "#" --- */
+  .men-pop{position:absolute;z-index:60;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;box-shadow:0 16px 40px -14px rgba(18,21,31,.35);padding:5px;
+    width:min(420px,90vw);max-height:250px;overflow:auto}
+  html[data-theme="dark"] .men-pop{box-shadow:0 16px 40px -12px rgba(0,0,0,.7)}
+  .men-it{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:9px;cursor:pointer}
+  .men-it:hover,.men-it.sel{background:var(--soft)}
+  .men-it img{width:34px;height:34px;border-radius:7px;object-fit:cover;background:var(--soft);flex:none}
+  .men-it .tt{flex:1;min-width:0;font-size:13px;line-height:1.3}
+  .men-it .tt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .men-vacio{padding:10px 12px;font-size:13px;color:var(--muted)}
+
   /* --- TOAST: aviso flotante de exito (se va solo, sin apretar nada) --- */
   .toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-14px);z-index:99;
     display:flex;align-items:center;gap:10px;background:var(--tinta,#12151f);color:#fff;
@@ -359,7 +371,7 @@
 
 <header>
   <div class="bar">
-    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v7.8</span></div>
+    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v8.5</span></div>
     <button class="camp" id="camp" onclick="irA('sinresp')" title="Preguntas sin responder" style="display:none">🔔<span id="campN">0</span></button>
     <div id="userBadge" class="camp" style="display:none;cursor:default" title="Sesión activa"><span style="font-size:12px;font-weight:600"></span><a href="#" onclick="salirSesion();return false" style="font-size:11px;margin-left:6px">salir</a></div>
     <select id="cuentaSel" title="Cuenta"></select>
@@ -402,6 +414,15 @@
 
 <script>
 // ---------- estado ----------
+window.addEventListener('error', function(ev){
+  try{
+    if(document.getElementById('errFatal')) return;
+    var d=document.createElement('div'); d.id='errFatal';
+    d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#c0392b;color:#fff;padding:10px 16px;font:600 13px sans-serif';
+    d.textContent='\u26a0\ufe0f Error del panel: '+(ev.message||'desconocido')+' \u2014 sacale captura a esto y pasasela a Claude.';
+    (document.body||document.documentElement).appendChild(d);
+  }catch(e){}
+});
 let CFG = { url:'https://respondia-production.up.railway.app', clave:'' };
 const URL_FABRICA = 'https://respondia-production.up.railway.app';
 try { CFG = JSON.parse(localStorage.getItem('pq_cfg')) || CFG; } catch(e){}
@@ -531,13 +552,17 @@ function saveCfg(){
 let USUARIO = null;
 // ===== TEMA CLARO/OSCURO: se aplica al instante y queda guardado por dispositivo =====
 (function(){
-  const t=localStorage.getItem('pq_tema');
-  if(t==='dark') document.documentElement.dataset.theme='dark';
+  try{
+    const t=localStorage.getItem('pq_tema');
+    if(t==='dark') document.documentElement.dataset.theme='dark';
+  }catch(e){} // en iframes con almacenamiento bloqueado, seguimos en tema claro
 })();
 function alternarTema(){
   const oscuro=document.documentElement.dataset.theme==='dark';
-  if(oscuro){ delete document.documentElement.dataset.theme; localStorage.setItem('pq_tema','light'); }
-  else { document.documentElement.dataset.theme='dark'; localStorage.setItem('pq_tema','dark'); }
+  try{
+    if(oscuro){ delete document.documentElement.dataset.theme; localStorage.setItem('pq_tema','light'); }
+    else { document.documentElement.dataset.theme='dark'; localStorage.setItem('pq_tema','dark'); }
+  }catch(e){ if(oscuro){ delete document.documentElement.dataset.theme; } else { document.documentElement.dataset.theme='dark'; } }
   pintarBotonTema();
   try{ document.querySelector('meta[name="theme-color"]').content = oscuro ? '#12151f' : '#0a0d14'; }catch(e){}
 }
@@ -772,6 +797,10 @@ async function loadStats(){
       <div class="stat" style="cursor:pointer" onclick="irA('sin')" title="Revisar las pendientes"><b>${s.sin_revisar}</b><span>sin revisar</span></div>
       <div class="stat" style="cursor:pointer" onclick="irA('buenas')" title="Ver las aprobadas"><b style="color:var(--green)">${s.buenas}</b><span>buenas 👍</span></div>
       <div class="stat" style="cursor:pointer" onclick="irA('mal')" title="Ver las corregidas"><b style="color:var(--red)">${s.malas}</b><span>a corregir 👎</span></div>`;
+    if(s.auto_ia>0){
+      const pctIA = s.respondidas ? Math.round(100*s.auto_ia/s.respondidas) : 0;
+      html += `<div class="stat" style="cursor:pointer" onclick="irA('auto')" title="La IA respondió sola ${s.auto_ia} de las ${s.respondidas} preguntas respondidas (${pctIA}%). Sobre el total de ${s.preguntas} preguntas del período: ${s.preguntas?Math.round(100*s.auto_ia/s.preguntas):0}%."><b style="color:var(--blue)">🤖 ${s.auto_ia}/${s.respondidas}</b><span>respondió la IA (${pctIA}%)</span></div>`;
+    }
     if(s.programadas>0) html += `<div class="stat" style="cursor:pointer" onclick="irA('cola')"><b style="color:var(--amber)">${s.programadas}</b><span>en cola ⏱</span></div>`;
     if(s.enviadas>0) html += `<div class="stat"><b style="color:var(--blue)">${s.enviadas}</b><span>enviadas ✈️</span></div>`;
     if(s.conv_verificadas>0){
@@ -887,6 +916,19 @@ async function votar(v){
 }
 
 // ===== SELECTOR DE IA + COMPARADOR (en Ajustes) =====
+async function syncCatalogo(){
+  const btn=document.getElementById('btnSync'), box=document.getElementById('syncResu');
+  if(!btn) return;
+  btn.disabled=true; btn.textContent='Sincronizando… (puede tardar un rato)';
+  box.textContent='Trayendo tus publicaciones desde Mercado Libre…';
+  try{
+    const r=await post('/api/sync-catalogo',{});
+    box.innerHTML='✅ Listo: <b>'+(r.guardados||0)+'</b> publicaciones sincronizadas'+(r.total?(' de '+r.total):'')+'. Ya podés buscar cualquier SKU con #.';
+    toast('Catálogo sincronizado');
+  }catch(e){ box.textContent='No se pudo sincronizar: '+errorHumano(e.message); }
+  btn.disabled=false; btn.textContent='🔄 Sincronizar ahora';
+}
+
 async function guardarIA(){
   const sel=document.getElementById('cIA'); if(!sel) return;
   const btn=sel.parentElement.querySelector('button');
@@ -930,6 +972,7 @@ async function renderRevisar(){
       <button class="chip ${filtro==='sin'?'on':''}" onclick="setFiltro('sin')">Sin revisar</button>
       <button class="chip ${filtro==='mal'?'on':''}" onclick="setFiltro('mal')">👎 Corregidas</button>
       <button class="chip ${filtro==='buenas'?'on':''}" onclick="setFiltro('buenas')">👍 Buenas</button>
+      <button class="chip ${filtro==='auto'?'on':''}" onclick="setFiltro('auto')">🤖 Respondió la IA</button>
       <button class="chip ${filtro==='vendidas'?'on':''}" onclick="setFiltro('vendidas')">💰 Vendidas</button>
       <button class="chip ${filtro==='todas'?'on':''}" onclick="setFiltro('todas')">Todas</button>
       ${autoOn?`<button class="chip ${filtro==='cola'?'on':''}" onclick="setFiltro('cola')">⏱ En cola</button>`:''}
@@ -961,6 +1004,7 @@ async function renderRevisar(){
   if(filtro==='buenas') path+='&calif=bien';
   if(filtro==='sinresp') path+='&sin_responder=1';
   if(filtro==='vendidas') path+='&vendidas=1';
+  if(filtro==='auto') path+='&auto=1';
   if(busca)  path+='&busca='+encodeURIComponent(busca);
   if(fDesde) path+='&desde='+fDesde;
   if(fHasta) path+='&hasta='+fHasta;
@@ -1055,7 +1099,7 @@ function cardHTML(q){
     </div>
     <div class="fix" id="hilo${q.id}" style="background:var(--soft);border-radius:12px;padding:0"></div>
     <div class="fix" id="fix${q.id}">
-      <textarea id="fixt${q.id}" placeholder="¿Cómo debería haber contestado?">${esc(q.correccion||'')}</textarea>
+      <textarea id="fixt${q.id}" placeholder="¿Cómo debería haber contestado?  (tip: escribí # para pegar el link de una publicación)">${esc(q.correccion||'')}</textarea>
       <div class="fixrow">
         <label><input type="checkbox" id="regla${q.id}"> Guardar como regla</label>
         <select id="ambito${q.id}" onchange="ambitoCambio(${q.id})">
@@ -1074,7 +1118,7 @@ function cardHTML(q){
       </div>
     </div>
     <div class="fix" id="resp${q.id}">
-      <textarea id="respt${q.id}" placeholder="Tu respuesta al comprador…">${esc(q.ia_respuesta&&!String(q.ia_respuesta).startsWith('ERROR')?q.ia_respuesta:'')}</textarea>
+      <textarea id="respt${q.id}" placeholder="Tu respuesta al comprador…  (tip: escribí # para pegar el link de una publicación)">${esc(q.ia_respuesta&&!String(q.ia_respuesta).startsWith('ERROR')?q.ia_respuesta:'')}</textarea>
       <div class="fixrow">
         <label><input type="checkbox" id="reglaR${q.id}"> Guardar como regla</label>
         <select id="ambitoR${q.id}" onchange="ambitoCambioR(${q.id})">
@@ -1103,14 +1147,75 @@ function errorHumano(msg){
   const m=String(msg||'');
   if(m.includes('not_active_item')||m.includes('Item must be active'))
     return 'La publicación está PAUSADA o FINALIZADA: Mercado Libre no permite responder preguntas de publicaciones inactivas. Si la reactivás, volvé a la pregunta y reenviá desde "Corregir".';
-  if(m.includes('question_already_answered')||m.includes('already answered'))
-    return 'Esta pregunta YA fue respondida (quizás desde Mercado Libre directo u otra herramienta). No se puede responder dos veces.';
+  if(m.includes('not_unanswered_question')||m.includes('question_already_answered')||m.includes('already answered'))
+    return 'Esta pregunta YA estaba respondida en Mercado Libre (se respondió desde otro lado). No se puede responder dos veces.';
   if(m.includes('question_deleted')||m.includes('not_found'))
     return 'La pregunta ya no existe en Mercado Libre (el comprador la borró o ML la eliminó).';
   if(m.includes('invalid_token')||m.includes('401')||m.includes('403'))
     return 'Problema de permisos con Mercado Libre. Puede que haya que renovar la vinculación de la cuenta en Configuración.';
   return m; // si no lo conocemos, mostramos el original
 }
+
+// ===== AUTOCOMPLETADO DE PUBLICACIONES: escribís "#" y buscás por SKU o título =====
+// Aparece un listado; al elegir, pega el link de la publicación en la respuesta.
+let _menPop=null, _menTa=null, _menSel=0, _menItems=[], _menTimer=null;
+function _menCerrar(){ if(_menPop){ _menPop.remove(); _menPop=null; } _menItems=[]; _menTa=null; }
+function _menTermino(ta){
+  const hasta=ta.value.slice(0, ta.selectionStart);
+  const m=hasta.match(/(^|\s)#([^\s#]{0,40})$/);
+  return m ? m[2] : null;                      // null = no estamos escribiendo una mención
+}
+document.addEventListener('input', e=>{
+  const ta=e.target;
+  if(!(ta instanceof HTMLTextAreaElement) || !ta.closest('.fix')) return;
+  const q=_menTermino(ta);
+  clearTimeout(_menTimer);
+  if(q===null){ _menCerrar(); return; }
+  _menTa=ta;
+  if(q.length<2){ _menPintar([{aviso:'Seguí escribiendo el SKU o el título…'}]); return; }
+  _menTimer=setTimeout(async ()=>{
+    try{
+      const r=await api('/api/buscar-items?q='+encodeURIComponent(q));
+      if(_menTa!==ta || _menTermino(ta)===null) return;   // el usuario siguió escribiendo otra cosa
+      _menItems=r||[]; _menSel=0;
+      _menPintar(_menItems.length?_menItems:[{aviso:'Sin publicaciones para "'+q+'"'}]);
+    }catch(err){ _menPintar([{aviso:'No pude buscar: '+err.message}]); }
+  }, 260);
+});
+function _menPintar(items){
+  if(!_menTa) return;
+  if(!_menPop){ _menPop=document.createElement('div'); _menPop.className='men-pop'; document.body.appendChild(_menPop); }
+  const r=_menTa.getBoundingClientRect();
+  _menPop.style.left=(r.left+window.scrollX)+'px';
+  _menPop.style.top=(r.bottom+window.scrollY+4)+'px';
+  _menPop.innerHTML=items.map((it,i)=> it.aviso
+    ? `<div class="men-vacio">${esc(it.aviso)}</div>`
+    : `<div class="men-it ${i===_menSel?'sel':''}" onmousedown="event.preventDefault();_menElegir(${i})">
+         <img src="${esc(it.foto||'')}" alt="" onerror="this.style.visibility='hidden'">
+         <div class="tt"><b>${esc(it.titulo||it.id)}</b>
+           <span class="hint">${esc(it.sku||it.id)}${it.pausada?' · ⏸ pausada':''}</span></div>
+       </div>`).join('');
+}
+function _menElegir(i){
+  const it=_menItems[i]; if(!it||!_menTa) return;
+  const ta=_menTa;
+  const hasta=ta.value.slice(0, ta.selectionStart);
+  const m=hasta.match(/(^|\s)#([^\s#]{0,40})$/);
+  if(!m){ _menCerrar(); return; }
+  const ini=hasta.length-m[0].length+m[1].length;     // arranque del "#..."
+  const nuevo=ta.value.slice(0,ini)+it.link+' '+ta.value.slice(ta.selectionStart);
+  const cursor=ini+it.link.length+1;
+  ta.value=nuevo; ta.focus(); ta.setSelectionRange(cursor,cursor);
+  _menCerrar();
+}
+document.addEventListener('keydown', e=>{
+  if(!_menPop || !_menItems.length) return;
+  if(e.key==='ArrowDown'){ e.preventDefault(); _menSel=(_menSel+1)%_menItems.length; _menPintar(_menItems); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); _menSel=(_menSel-1+_menItems.length)%_menItems.length; _menPintar(_menItems); }
+  else if(e.key==='Enter'||e.key==='Tab'){ e.preventDefault(); _menElegir(_menSel); }
+  else if(e.key==='Escape'){ _menCerrar(); }
+});
+document.addEventListener('click', e=>{ if(_menPop && !e.target.closest('.men-pop')) _menCerrar(); });
 
 // ===== TOAST: confirmacion flotante con tilde verde (1 seg, se va sola) =====
 let _toastTimer=null;
@@ -1167,7 +1272,11 @@ async function responderYo(id){
 
   const btn=document.getElementById('respbtn'+id); btn.disabled=true; btn.textContent='Enviando…';
   try{
-    await post('/api/responder',{id,texto});
+    const r=await post('/api/responder',{id,texto});
+    if(r && r.ya_respondida){
+      alert('Esta pregunta ya estaba respondida en Mercado Libre (se contestó desde otro lado).\n\nYa la sincronicé: vas a ver la respuesta real y sale de las pendientes.');
+      loadStats(); renderRevisar(); return;
+    }
     if(reglaBody){
       try{ await post('/api/regla',reglaBody); toast('Enviada + regla guardada'); }
       catch(e){ toast('Enviada al comprador'); alert('Se envió OK, pero la regla no se pudo guardar: '+e.message); }
@@ -1228,7 +1337,11 @@ async function _guardarFixReal(id,enviar=false){
   if(enviar){
     if(!correccion){ alert('Escribí la corrección antes de enviar'); return; }
     try{
-      await post('/api/responder',{id,texto:correccion});
+      const r=await post('/api/responder',{id,texto:correccion});
+      if(r && r.ya_respondida){
+        alert('Se guardó la corrección.\n\nOjo: esta pregunta ya estaba respondida en Mercado Libre (se contestó desde otro lado), así que no se reenvió. Ya la sincronicé.');
+        loadStats(); setTimeout(()=>renderRevisar(),300); return;
+      }
       toast('Enviada al comprador');
     }catch(e){ alert('Se guardó la corrección, pero NO se pudo enviar: '+errorHumano(e.message)); }
   }
@@ -1678,6 +1791,14 @@ async function renderAjustes(){
     </div>
 
     ${['master','dueno','gerente'].includes(USUARIO&&USUARIO.rol)?`
+    ${['master','dueno','gerente'].includes(USUARIO&&USUARIO.rol)?`
+    <div class="form">
+      <b style="font-size:16px">🔄 Sincronizar catálogo</b>
+      <div class="hint">Esto corre <b>solo, una vez al día</b> (trayendo únicamente lo nuevo o modificado), así el buscador con # y la búsqueda por color conocen todo tu catálogo. El botón es solo por si subiste productos recién y no querés esperar.</div>
+      <button class="btn ghost" onclick="syncCatalogo()" id="btnSync" style="margin-top:8px;width:fit-content">🔄 Forzar ahora</button>
+      <div id="syncResu" class="hint" style="margin-top:6px"></div>
+    </div>`:''}
+
     <div class="form">
       <b style="font-size:16px">🤖 Con qué IA responde esta cuenta</b>
       <div class="hint">Elegí el motor que redacta las respuestas. Podés probar las dos abajo antes de decidir.</div>
