@@ -49,7 +49,7 @@
   :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
 
   /* ===== cabina de mando (barra superior en tinta) ===== */
-  header{position:sticky;top:0;z-index:30;
+  header{position:relative;z-index:30;
     background:linear-gradient(180deg,var(--tinta) 0%,var(--tinta-2) 100%);
     border-bottom:1px solid rgba(255,255,255,.06);
     box-shadow:0 6px 24px -12px rgba(18,21,31,.5)}
@@ -264,6 +264,7 @@
     .tab[data-t="sugerencias"]::before{content:'💡'}
     .tab[data-t="tareas"]::before{content:'✅'}
     .tab[data-t="ajustes"]::before{content:'⚙️'}
+    .tab[data-t="posventa"]::before{content:'📦'}
     .tab[data-t="duelo"]::before{content:'🥊'}
     .tab.on{color:#fff;background:rgba(74,144,255,.16)}
     .tab.on::after{display:none}
@@ -298,6 +299,18 @@
     .modal>div{max-height:88vh;overflow:auto}
   }
   @media(max-width:560px){.stats{gap:8px}.stat{min-width:86px}}
+  /* --- autocompletado de publicaciones al escribir "#" --- */
+  .men-pop{position:absolute;z-index:60;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;box-shadow:0 16px 40px -14px rgba(18,21,31,.35);padding:5px;
+    width:min(420px,90vw);max-height:250px;overflow:auto}
+  html[data-theme="dark"] .men-pop{box-shadow:0 16px 40px -12px rgba(0,0,0,.7)}
+  .men-it{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:9px;cursor:pointer}
+  .men-it:hover,.men-it.sel{background:var(--soft)}
+  .men-it img{width:34px;height:34px;border-radius:7px;object-fit:cover;background:var(--soft);flex:none}
+  .men-it .tt{flex:1;min-width:0;font-size:13px;line-height:1.3}
+  .men-it .tt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .men-vacio{padding:10px 12px;font-size:13px;color:var(--muted)}
+
   /* --- TOAST: aviso flotante de exito (se va solo, sin apretar nada) --- */
   .toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-14px);z-index:99;
     display:flex;align-items:center;gap:10px;background:var(--tinta,#12151f);color:#fff;
@@ -359,7 +372,7 @@
 
 <header>
   <div class="bar">
-    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v7.8</span></div>
+    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v9.9</span></div>
     <button class="camp" id="camp" onclick="irA('sinresp')" title="Preguntas sin responder" style="display:none">🔔<span id="campN">0</span></button>
     <div id="userBadge" class="camp" style="display:none;cursor:default" title="Sesión activa"><span style="font-size:12px;font-weight:600"></span><a href="#" onclick="salirSesion();return false" style="font-size:11px;margin-left:6px">salir</a></div>
     <select id="cuentaSel" title="Cuenta"></select>
@@ -374,6 +387,7 @@
     <button class="tab" data-t="sugerencias">Mejoras</button>
     <button class="tab" data-t="tareas">Tareas</button>
     <button class="tab" data-t="ajustes">Ajustes</button>
+    <button class="tab" data-t="posventa">📦 Posventa<span id="pvTabN" style="display:none;background:var(--red);color:#fff;border-radius:99px;font-size:10px;font-weight:800;padding:1px 6px;margin-left:6px;vertical-align:middle"></span></button>
     <button class="tab" data-t="duelo" style="display:none">🥊 Duelo</button>
   </nav>
 </header>
@@ -402,6 +416,15 @@
 
 <script>
 // ---------- estado ----------
+window.addEventListener('error', function(ev){
+  try{
+    if(document.getElementById('errFatal')) return;
+    var d=document.createElement('div'); d.id='errFatal';
+    d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#c0392b;color:#fff;padding:10px 16px;font:600 13px sans-serif';
+    d.textContent='\u26a0\ufe0f Error del panel: '+(ev.message||'desconocido')+' \u2014 sacale captura a esto y pasasela a Claude.';
+    (document.body||document.documentElement).appendChild(d);
+  }catch(e){}
+});
 let CFG = { url:'https://respondia-production.up.railway.app', clave:'' };
 const URL_FABRICA = 'https://respondia-production.up.railway.app';
 try { CFG = JSON.parse(localStorage.getItem('pq_cfg')) || CFG; } catch(e){}
@@ -531,13 +554,17 @@ function saveCfg(){
 let USUARIO = null;
 // ===== TEMA CLARO/OSCURO: se aplica al instante y queda guardado por dispositivo =====
 (function(){
-  const t=localStorage.getItem('pq_tema');
-  if(t==='dark') document.documentElement.dataset.theme='dark';
+  try{
+    const t=localStorage.getItem('pq_tema');
+    if(t==='dark') document.documentElement.dataset.theme='dark';
+  }catch(e){} // en iframes con almacenamiento bloqueado, seguimos en tema claro
 })();
 function alternarTema(){
   const oscuro=document.documentElement.dataset.theme==='dark';
-  if(oscuro){ delete document.documentElement.dataset.theme; localStorage.setItem('pq_tema','light'); }
-  else { document.documentElement.dataset.theme='dark'; localStorage.setItem('pq_tema','dark'); }
+  try{
+    if(oscuro){ delete document.documentElement.dataset.theme; localStorage.setItem('pq_tema','light'); }
+    else { document.documentElement.dataset.theme='dark'; localStorage.setItem('pq_tema','dark'); }
+  }catch(e){ if(oscuro){ delete document.documentElement.dataset.theme; } else { document.documentElement.dataset.theme='dark'; } }
   pintarBotonTema();
   try{ document.querySelector('meta[name="theme-color"]').content = oscuro ? '#12151f' : '#0a0d14'; }catch(e){}
 }
@@ -604,6 +631,7 @@ async function boot(){
       cuentaSel.style.display='none';
     }
   }catch(e){ view.innerHTML = errBox(e.message); return; }
+  try{ if(new URLSearchParams(location.search).get('app')==='posventa'){ tab='posventa'; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t==='posventa')); } }catch(e){}
   refresh();
   iniciarVivo();
 }
@@ -623,6 +651,7 @@ async function latido(){
     const esPrimera=(_vivoUltimaId===null);
     const hayNueva=!esPrimera && s.ultima_id>_vivoUltimaId && s.sin_responder>(_vivoSinResp||0);
     _vivoUltimaId=s.ultima_id; _vivoSinResp=s.sin_responder;
+    pvTabBadge(s.pv_sin_responder);
     if(hayNueva){
       sonarDing();
       try{
@@ -772,6 +801,10 @@ async function loadStats(){
       <div class="stat" style="cursor:pointer" onclick="irA('sin')" title="Revisar las pendientes"><b>${s.sin_revisar}</b><span>sin revisar</span></div>
       <div class="stat" style="cursor:pointer" onclick="irA('buenas')" title="Ver las aprobadas"><b style="color:var(--green)">${s.buenas}</b><span>buenas 👍</span></div>
       <div class="stat" style="cursor:pointer" onclick="irA('mal')" title="Ver las corregidas"><b style="color:var(--red)">${s.malas}</b><span>a corregir 👎</span></div>`;
+    if(s.auto_ia>0){
+      const pctIA = s.respondidas ? Math.round(100*s.auto_ia/s.respondidas) : 0;
+      html += `<div class="stat" style="cursor:pointer" onclick="irA('auto')" title="La IA respondió sola ${s.auto_ia} de las ${s.respondidas} preguntas respondidas (${pctIA}%). Sobre el total de ${s.preguntas} preguntas del período: ${s.preguntas?Math.round(100*s.auto_ia/s.preguntas):0}%."><b style="color:var(--blue)">🤖 ${s.auto_ia}/${s.respondidas}</b><span>respondió la IA (${pctIA}%)</span></div>`;
+    }
     if(s.programadas>0) html += `<div class="stat" style="cursor:pointer" onclick="irA('cola')"><b style="color:var(--amber)">${s.programadas}</b><span>en cola ⏱</span></div>`;
     if(s.enviadas>0) html += `<div class="stat"><b style="color:var(--blue)">${s.enviadas}</b><span>enviadas ✈️</span></div>`;
     if(s.conv_verificadas>0){
@@ -804,6 +837,321 @@ function render(){
   if(tab==='tareas') return renderTareas();
   if(tab==='ajustes') return renderAjustes();
   if(tab==='duelo') return renderDuelo();
+  if(tab==='posventa') return renderPosventa();
+}
+
+// ===== POSVENTA: embudo de mensajes de ML + respuesta con adjuntos =====
+let _pvLista=[], pvFiltro='nuevo', _pvVista='embudo';
+const PV_ETQ={nuevo:'📥 Nuevos',encurso:'🔧 En curso',esperando:'⏳ Esperando cliente',resuelto:'✅ Resueltos'};
+const PV_MOT={manual:'📄 manual',pieza:'🧩 pieza',armado:'🔧 armado',envio:'🚚 envío',factura:'🧾 factura',devolucion:'↩️ devolución',otro:'💬 otro'};
+async function renderPosventa(){
+  view.innerHTML='<div class="empty">Cargando mensajes de posventa…</div>';
+  if(_pvVista==='biblio') return renderBiblio();
+  try{ _pvLista=await api('/api/pv/lista'); }catch(e){ view.innerHTML=errBox(e.message); return; }
+  const cnt=e=>_pvLista.filter(c=>c.estado===e).length;
+  pvTabBadge(cnt('nuevo'));
+  view.innerHTML=`
+    <div class="toolbar">
+      ${Object.keys(PV_ETQ).map(e=>`<button class="chip ${pvFiltro===e?'on':''}" onclick="pvFiltro='${e}';renderPosventa()">${PV_ETQ[e]} (${cnt(e)})</button>`).join('')}
+      <input id="pvQ" value="${esc(_pvQ)}" placeholder="🔎 Nº de venta, SKU o comprador" oninput="pvBuscar(this.value)"
+        style="min-width:200px;padding:7px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:13px">
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="chip" onclick="_pvVista='biblio';renderPosventa()">📁 Biblioteca</button>
+        <button class="chip" onclick="pvSync()" id="pvSyncBtn">🔄 Actualizar</button>
+      </div>
+    </div>
+    <div id="lista">${pvListaHtml()}</div>`;
+  cargarThumbs();
+}
+function pvDias(f){ if(!f) return ''; const d=Math.floor((Date.now()-new Date(f).getTime())/86400000); return d<=0?'hoy':(d+'d'); }
+function pvTabBadge(n){
+  const e=document.getElementById('pvTabN'); if(!e) return;
+  if(!n){ e.style.display='none'; return; }
+  e.style.display='inline-block'; e.textContent = n>99?'99+':String(n);
+}
+let _pvQ='';
+function pvMatch(c){
+  const q=_pvQ.trim().toLowerCase(); if(!q) return true;
+  return [String(c.orden_id||''),String(c.pack_id||''),c.sku,c.comprador_nick,c.titulo]
+    .some(x=>String(x||'').toLowerCase().includes(q));
+}
+function pvListaHtml(){
+  const lista=_pvLista.filter(c=>c.estado===pvFiltro&&pvMatch(c));
+  return lista.length?lista.map(pvCard).join(''):`<div class="empty"><div class="big">📦</div>Nada${_pvQ?' para "'+esc(_pvQ)+'"':''} en "${PV_ETQ[pvFiltro]}".</div>`;
+}
+function pvBuscar(v){ _pvQ=v; const l=document.getElementById('lista'); if(l){ l.innerHTML=pvListaHtml(); cargarThumbs(); } }
+function pvEnvio(c){
+  const m={pending:['⏳ envío pendiente','amb'],handling:['🔧 preparando envío','amb'],ready_to_ship:['📦 listo p/ despachar','amb'],
+    shipped:['🚚 en camino','blu'],delivered:['✅ entregado','grn'],not_delivered:['⚠️ no entregado','vio'],cancelled:['✖ envío cancelado','vio']};
+  const x=m[String(c.envio_estado||'').toLowerCase()];
+  return x?`<span class="pill ${x[1]}">${x[0]}</span>`:'';
+}
+function pvCuitDif(c){
+  if(!c.fact_cuit_msg||!c.fact_doc_nro) return false;
+  return String(c.fact_cuit_msg).replace(/\D/g,'')!==String(c.fact_doc_nro).replace(/\D/g,'');
+}
+function pvMot(c){
+  if(c.motivo==='factura'&&c.fact_cuit_msg) return '🧾 factura A';
+  return PV_MOT[c.motivo]||esc(c.motivo||'');
+}
+function pvCard(c){
+  return `<div class="card" id="pv${c.id}" style="cursor:pointer" onclick="abrirPV('${c.id}')">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <img class="thumb" data-thumb="${esc(c.item_id||'')}" alt="" style="width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--soft);flex:none;display:none">
+      <div style="flex:1;min-width:0">
+        <div class="meta">
+          <span class="sku">${esc(c.sku||'s/d')}</span>
+          ${c.motivo?`<span class="pill blu">${pvMot(c)}</span>`:''}
+          ${pvEnvio(c)}
+          ${pvCuitDif(c)?`<span class="pill amb">⚠️ CUIT distinto al de la venta</span>`:''}
+          ${c.reclamo?`<span class="pill" style="background:rgba(248,113,113,.16);color:var(--red)">⚠️ reclamo abierto</span>`:''}
+          ${Number(c.no_leidos)>0&&c.ult_de==='comprador'?`<span class="pill vio">💬 ${c.no_leidos} sin resp.</span>`:''}
+          <span>· 👤 ${esc(c.comprador_nick||'comprador')}</span>
+          <span>· ${pvDias(c.ult_mensaje_at)}</span>
+          ${c.fecha_venta?`<span>· 🛒 compra ${fecha(c.fecha_venta).split(' ')[0]}</span>`:''}
+          ${c.orden_id?`<a href="https://www.mercadolibre.com.ar/ventas/${esc(String(c.orden_id))}/detalle" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="pill grn">venta ${esc(String(c.orden_id))} ↗</a>`:''}
+          ${c.estado!=='resuelto'
+            ?`<button class="btn ghost sm" style="margin-left:auto" onclick="event.stopPropagation();pvEstado('${c.id}','resuelto')">✅ Resuelto</button>`
+            :`<button class="btn ghost sm" style="margin-left:auto" onclick="event.stopPropagation();pvEstado('${c.id}','nuevo')">📥 Reabrir</button>`}
+        </div>
+        <p class="q" style="margin-bottom:4px">${esc((c.titulo||'(producto)').slice(0,80))}</p>
+        ${c.ult_texto?`<div class="hint" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:3px">${c.ult_de==='vendedor'?'↩︎ Nosotros: ':'💬 '}${esc(c.ult_texto)}</div>`:''}
+        ${c.ia_borrador?`<div class="hint">🤖 borrador listo · confianza ${esc(c.ia_confianza||'-')}</div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+async function pvSync(){
+  const b=document.getElementById('pvSyncBtn'); if(b){b.disabled=true;b.textContent='Actualizando…';}
+  try{ await post('/api/pv/sync',{}); }catch(e){}
+  renderPosventa();
+}
+async function abrirPV(id){
+  view.innerHTML='<div class="empty">Abriendo conversación…</div>';
+  let d; try{ d=await api('/api/pv/conv?id='+encodeURIComponent(id)); }catch(e){ view.innerHTML=errBox(e.message); return; }
+  const c=d.conv;
+  const burb=m=>`<div style="display:flex;justify-content:${m.de==='vendedor'?'flex-end':'flex-start'};margin-bottom:8px">
+    <div style="max-width:78%;background:${m.de==='vendedor'?'var(--sel)':'var(--soft)'};border:1px solid var(--line);border-radius:12px;padding:9px 12px">
+      <div style="white-space:pre-wrap;font-size:14px">${esc(m.texto||'')}</div>
+      ${(m.adjuntos&&m.adjuntos.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${m.adjuntos.map(a=> a.id
+        ? (/\.(jpe?g|png|webp|gif)$/i.test(a.nombre||'')
+            ? `<img class="pv-adj" data-conv="${c.id}" data-adj="${esc(a.id)}" alt="${esc(a.nombre)}" title="${esc(a.nombre)}" style="width:86px;height:86px;object-fit:cover;border-radius:9px;background:var(--soft);cursor:pointer">`
+            : `<button class="btn ghost sm pv-adj-dl" data-conv="${c.id}" data-adj="${esc(a.id)}" data-n="${esc(a.nombre)}">📎 ${esc(a.nombre)}</button>`)
+        : `<span class="hint">📎 ${esc(a.nombre)}</span>`).join('')}</div>`:''}
+      <div class="hint" style="margin-top:3px">${m.de==='vendedor'?'Nosotros':'Comprador'} · ${fecha(m.fecha)}</div>
+    </div></div>`;
+  view.innerHTML=`
+    <div class="toolbar">
+      <button class="chip" onclick="renderPosventa()">← Volver</button>
+      <span class="hint" style="align-self:center;margin-left:6px">Mover a:</span>
+      ${Object.keys(PV_ETQ).map(e=>`<button class="chip ${c.estado===e?'on':''}" onclick="pvEstado('${c.id}','${e}')">${PV_ETQ[e]}</button>`).join('')}
+    </div>
+    <div class="card">
+      <div class="meta">
+        <span class="sku">${esc(c.sku||'s/d')}</span>
+        ${c.motivo?`<span class="pill blu">${pvMot(c)}</span>`:''}
+        ${pvEnvio(c)}
+        ${pvCuitDif(c)?`<span class="pill amb">⚠️ CUIT distinto al de la venta</span>`:''}
+        ${c.reclamo?`<span class="pill" style="background:rgba(248,113,113,.16);color:var(--red)">⚠️ reclamo abierto</span>`:''}
+        <span>· 👤 ${esc(c.comprador_nick||'comprador')}</span>
+        ${c.fecha_venta?`<span>· 🛒 compra ${fecha(c.fecha_venta)}</span>`:''}
+        ${c.orden_id?`<a class="pill grn" target="_blank" rel="noopener" href="https://www.mercadolibre.com.ar/ventas/${esc(String(c.orden_id))}/detalle">venta ${esc(String(c.orden_id))} ↗</a>`:''}
+      </div>
+      <p class="q">${esc(c.titulo||'')}</p>
+      ${c.fact_cuit_msg?`<div class="hint">🧾 Facturación: la venta está cargada con ${esc(c.fact_doc_tipo||'doc')} ${esc(c.fact_doc_nro||'s/d')} · el comprador pasó el CUIT <b>${esc(c.fact_cuit_msg)}</b> ${pvCuitDif(c)?'<b style="color:var(--red)">→ DISTINTO: pide factura A con estos datos</b>':'(coincide)'}</div>`:''}
+      <div style="max-height:340px;overflow:auto;padding:4px 2px">${(d.mensajes||[]).map(burb).join('')||'<div class="hint">Sin mensajes.</div>'}</div>
+    </div>
+    <div class="form">
+      <b>Tu respuesta ${c.ia_borrador?'<span class="hint">(borrador de la IA, editalo si querés)</span>':''}</b>
+      <textarea id="pvTxt" style="min-height:110px" oninput="pvContar()">${esc(c.ia_borrador||'')}</textarea>
+      <div class="hint" id="pvCont" style="text-align:right"></div>
+      <div class="fixrow">
+        <label>📎 Adjuntar:</label>
+        <select id="pvAdj">
+          <option value="">— sin adjunto —</option>
+          ${(d.archivos||[]).map(a=>`<option value="${a.id}" ${c.ia_adjunto_id===a.id?'selected':''}>${esc(a.nombre)}${a.sku_madre?(' ('+esc(a.sku_madre)+')'):''}</option>`).join('')}
+        </select>
+        <span class="hint">Se envía por la mensajería de tu venta en ML.</span>
+        <button class="btn" id="pvEnviar" onclick="pvResponder('${c.id}')">✈️ Enviar</button>
+      </div>
+    </div>`;
+  pvContar(); pvCargarAdjuntos();
+}
+// las fotos de la mensajeria de ML no son publicas: se bajan con tu sesion
+async function pvBlobAdj(convId, attId){
+  const u=new URL(CFG.url.replace(/\/$/,'')+'/api/pv/adjunto');
+  if(cuentaId) u.searchParams.set('cuenta_id', cuentaId);
+  u.searchParams.set('conv', convId); u.searchParams.set('id', attId);
+  const r=await fetch(u,{headers:authHeaders({})});
+  if(!r.ok) throw new Error('adjunto '+r.status);
+  return URL.createObjectURL(await r.blob());
+}
+function pvCargarAdjuntos(){
+  document.querySelectorAll('img.pv-adj').forEach(async img=>{
+    try{
+      const url=await pvBlobAdj(img.dataset.conv, img.dataset.adj);
+      img.src=url;
+      img.onclick=()=>window.open(url,'_blank');   // click = ver grande
+    }catch(e){ img.style.display='none'; }
+  });
+  document.querySelectorAll('.pv-adj-dl').forEach(b=>{
+    b.onclick=async()=>{
+      try{
+        const url=await pvBlobAdj(b.dataset.conv, b.dataset.adj);
+        const a=document.createElement('a'); a.href=url; a.download=b.dataset.n||'archivo'; a.click();
+      }catch(e){ alert('No pude bajar el adjunto: '+e.message); }
+    };
+  });
+}
+async function pvEstado(id,estado){
+  try{ await post('/api/pv/estado',{id,estado}); }catch(e){ alert('Error: '+e.message); return; }
+  toast('Movida a '+PV_ETQ[estado]);
+  renderPosventa();
+}
+function pvContar(){
+  const t=document.getElementById('pvTxt'), c=document.getElementById('pvCont');
+  if(!t||!c) return;
+  const n=t.value.trim().length;
+  c.textContent=n+'/350';
+  c.style.color = n>350 ? 'var(--red)' : 'var(--muted)';
+}
+async function pvResponder(id){
+  const txt=(document.getElementById('pvTxt')?.value||'').trim();
+  if(!txt){ alert('Escribí la respuesta primero'); return; }
+  if(txt.length>350){ alert('Mercado Libre permite hasta 350 caracteres por mensaje y este tiene '+txt.length+'. Acortalo o mandalo en dos partes.'); return; }
+  const adj=document.getElementById('pvAdj')?.value||'';
+  if(!confirm('Se va a ENVIAR al comprador por la mensajería de Mercado Libre'+(adj?' CON el archivo adjunto':'')+'. ¿Confirmás?')) return;
+  const b=document.getElementById('pvEnviar'); if(b){b.disabled=true;b.textContent='Enviando…';}
+  try{
+    await post('/api/pv/responder',{id,texto:txt,archivo_id:adj||null});
+    toast(adj?'Enviada con adjunto':'Enviada al comprador');
+    renderPosventa();
+  }catch(e){
+    if(b){b.disabled=false;b.textContent='✈️ Enviar';}
+    alert('No se pudo enviar: '+errorHumano(e.message)+'\n\n— Detalle técnico (mandámelo tal cual): '+e.message);
+  }
+}
+// ---- biblioteca de manuales ----
+async function renderBiblio(){
+  let archivos=[]; try{ archivos=await api('/api/pv/archivos'); }catch(e){ view.innerHTML=errBox(e.message); return; }
+  const puedeSubir=['master','dueno','gerente'].includes(USUARIO&&USUARIO.rol);
+  view.innerHTML=`
+    <div class="toolbar"><button class="chip" onclick="_pvVista='embudo';renderPosventa()">← Volver al embudo</button></div>
+    ${puedeSubir?`
+    <div class="form">
+      <b>📂 Importar manuales desde tu carpeta del Drive (en tu PC)</b>
+      <div class="hint">Elegí la carpeta <b>Info Productos 2025</b> (o la de una marca). Busco solo los PDF que estén dentro de "Manual y Packaging" de cada SKU y los subo con su SKU madre automáticamente. No se sube ninguna otra cosa.</div>
+      <input type="file" id="biDir" webkitdirectory directory multiple style="display:none" onchange="biAnalizar(this.files)">
+      <button class="btn ghost" onclick="document.getElementById('biDir').click()" style="width:fit-content">📂 Elegir carpeta…</button>
+      <div id="biPlan"></div>
+    </div>`:''}
+    ${puedeSubir?`
+    <div class="form">
+      <b>📁 Subir un archivo (manual, guía, garantía…)</b>
+      <div><label>¿Para qué productos?</label>
+        <div class="grid2">
+          <select id="biAmb" onchange="biAmbCambio()">
+            <option value="global">Todos los productos</option>
+            <option value="sku">Un SKU exacto</option>
+            <option value="madre" selected>Toda una familia (SKU madre)</option>
+            <option value="prefijo">Los que empiecen con…</option>
+            <option value="lista">Una lista de SKUs (comas)</option>
+          </select>
+          <div id="biPatWrap"><input id="biPatron" placeholder="SKU / familia / patrón / lista" style="width:100%"></div>
+        </div>
+      </div>
+      <div><label>¿Cuándo se envía?</label><input id="biDisp" placeholder="ej: pide el manual o instrucciones de armado" style="width:100%"></div>
+      <div><label>Archivo</label><input id="biFile" type="file" accept=".pdf,.jpg,.jpeg,.png" style="width:100%"></div>
+      <button class="btn" onclick="biSubir()" id="biBtn" style="width:fit-content">⬆️ Subir a la biblioteca</button>
+      <div class="hint">La IA lo adjunta sola en el borrador cuando el caso del comprador coincide con el "cuándo".</div>
+    </div>`:''}
+    <div id="lista">${archivos.length?archivos.map(a=>`
+      <div class="row"><span class="tag">${biEtq(a)}</span>
+        <div class="body"><b>${esc(a.nombre)}</b><div class="hint">📨 ${esc(a.disparador||'pide el manual o instrucciones')} · ${fecha(a.creado_at)}</div></div>
+        ${puedeSubir?`<button class="btn ghost sm" onclick="biBorrar('${a.id}')">🗑</button>`:''}
+      </div>`).join(''):`<div class="empty"><div class="big">📁</div>Biblioteca vacía. Subí el primer manual.</div>`}</div>`;
+}
+function biAmbCambio(){
+  const amb=document.getElementById('biAmb')?.value;
+  const w=document.getElementById('biPatWrap');
+  if(w) w.style.display = amb==='global' ? 'none' : '';
+}
+function biEtq(a){
+  const amb=a.ambito||(a.sku_madre?'madre':'global');
+  if(amb==='global') return 'todos';
+  const p=esc(a.patron||a.sku_madre||'');
+  if(amb==='sku') return 'SKU '+p;
+  if(amb==='madre') return 'familia '+p;
+  if(amb==='prefijo') return p+'…';
+  if(amb==='lista') return 'lista ('+p.split(',').length+')';
+  return p;
+}
+// ---- importador masivo desde la carpeta local del Drive ----
+let _biPlan=[];
+function biAnalizar(files){
+  _biPlan=[];
+  for(const f of files){
+    const ruta=(f.webkitRelativePath||'').split('/');
+    // buscamos .../SKU/Manual y Packaging/archivo.pdf
+    const i=ruta.findIndex(p=>/manual/i.test(p)&&/packag/i.test(p));
+    if(i<1) continue;
+    if(!/\.pdf$/i.test(f.name)) continue;
+    const sku=(ruta[i-1]||'').trim().toUpperCase();
+    if(!sku||/^info productos/i.test(sku)) continue;
+    if(f.size>8*1024*1024){ _biPlan.push({sku,f,skip:'muy grande (>8MB)'}); continue; }
+    _biPlan.push({sku,f});
+  }
+  const box=document.getElementById('biPlan');
+  if(!_biPlan.length){ box.innerHTML='<div class="hint" style="margin-top:8px">No encontré PDFs dentro de carpetas "Manual y Packaging". ¿Elegiste la carpeta correcta?</div>'; return; }
+  const buenos=_biPlan.filter(x=>!x.skip);
+  box.innerHTML=`
+    <div style="margin-top:10px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">
+      ${_biPlan.map(x=>`<div class="hint" style="display:flex;gap:8px"><b style="min-width:110px">${esc(x.sku)}</b><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.f.name)}</span>${x.skip?`<span style="color:var(--red)">${esc(x.skip)}</span>`:''}</div>`).join('')}
+    </div>
+    <button class="btn" onclick="biImportar()" id="biImpBtn" style="margin-top:8px;width:fit-content">⬆️ Importar ${buenos.length} manual${buenos.length===1?'':'es'}</button>
+    <div id="biProg" class="hint" style="margin-top:6px"></div>`;
+}
+async function biImportar(){
+  const btn=document.getElementById('biImpBtn'), prog=document.getElementById('biProg');
+  btn.disabled=true;
+  let existentes=new Set();
+  try{ (await api('/api/pv/archivos')).forEach(a=>existentes.add((a.sku_madre||'')+'|'+a.nombre)); }catch(e){}
+  const cola=_biPlan.filter(x=>!x.skip);
+  let subidos=0, salteados=0, errores=[];
+  for(let i=0;i<cola.length;i++){
+    const {sku,f}=cola[i];
+    const limpio=f.name.replace(/[^a-zA-Z0-9._-]+/g,'_').slice(0,80);
+    prog.textContent=`Subiendo ${i+1}/${cola.length}: ${sku} — ${f.name}`;
+    if(existentes.has(sku+'|'+limpio)){ salteados++; continue; }
+    try{
+      const base64=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f); });
+      await post('/api/pv/archivos',{nombre:f.name, ambito:'madre', patron:sku, disparador:'pide el manual o instrucciones de armado', base64, mime:f.type||'application/pdf'});
+      subidos++;
+    }catch(e){ errores.push(sku+': '+e.message); }
+  }
+  prog.innerHTML=`✅ <b>${subidos}</b> subidos${salteados?` · ${salteados} ya estaban (salteados)`:''}${errores.length?`<br>⚠️ ${errores.length} con error: ${esc(errores.slice(0,3).join(' · '))}`:''}`;
+  toast('Importación terminada');
+  setTimeout(()=>renderBiblio(), 2500);
+}
+async function biSubir(){
+  const f=document.getElementById('biFile')?.files?.[0];
+  if(!f){ alert('Elegí el archivo primero'); return; }
+  if(f.size>8*1024*1024){ alert('Máximo 8MB por archivo'); return; }
+  const btn=document.getElementById('biBtn'); btn.disabled=true; btn.textContent='Subiendo…';
+  try{
+    const base64=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f); });
+    const amb=document.getElementById('biAmb')?.value||'madre';
+    const pat=(document.getElementById('biPatron')?.value||'').trim();
+    if(amb!=='global'&&!pat){ alert('Indicá el SKU / familia / patrón para ese ámbito'); btn.disabled=false; btn.textContent='⬆️ Subir a la biblioteca'; return; }
+    await post('/api/pv/archivos',{nombre:f.name, ambito:amb, patron:pat, disparador:(document.getElementById('biDisp')?.value||'').trim(), base64, mime:f.type||'application/pdf'});
+    toast('Archivo subido');
+    renderBiblio();
+  }catch(e){ btn.disabled=false; btn.textContent='⬆️ Subir a la biblioteca'; alert('No se pudo subir: '+e.message); }
+}
+async function biBorrar(id){
+  if(!confirm('¿Borrar este archivo de la biblioteca?')) return;
+  try{ await api('/api/pv/archivos?id='+encodeURIComponent(id),{method:'DELETE'}); }catch(e){ alert('No se pudo borrar: '+e.message); }
+  renderBiblio();
 }
 
 // ===== DUELO DE IAs (Claude vs GPT vs Gemini) — solo master =====
@@ -887,6 +1235,19 @@ async function votar(v){
 }
 
 // ===== SELECTOR DE IA + COMPARADOR (en Ajustes) =====
+async function syncCatalogo(){
+  const btn=document.getElementById('btnSync'), box=document.getElementById('syncResu');
+  if(!btn) return;
+  btn.disabled=true; btn.textContent='Sincronizando… (puede tardar un rato)';
+  box.textContent='Trayendo tus publicaciones desde Mercado Libre…';
+  try{
+    const r=await post('/api/sync-catalogo',{});
+    box.innerHTML='✅ Listo: <b>'+(r.guardados||0)+'</b> publicaciones sincronizadas'+(r.total?(' de '+r.total):'')+'. Ya podés buscar cualquier SKU con #.';
+    toast('Catálogo sincronizado');
+  }catch(e){ box.textContent='No se pudo sincronizar: '+errorHumano(e.message); }
+  btn.disabled=false; btn.textContent='🔄 Sincronizar ahora';
+}
+
 async function guardarIA(){
   const sel=document.getElementById('cIA'); if(!sel) return;
   const btn=sel.parentElement.querySelector('button');
@@ -930,6 +1291,7 @@ async function renderRevisar(){
       <button class="chip ${filtro==='sin'?'on':''}" onclick="setFiltro('sin')">Sin revisar</button>
       <button class="chip ${filtro==='mal'?'on':''}" onclick="setFiltro('mal')">👎 Corregidas</button>
       <button class="chip ${filtro==='buenas'?'on':''}" onclick="setFiltro('buenas')">👍 Buenas</button>
+      <button class="chip ${filtro==='auto'?'on':''}" onclick="setFiltro('auto')">🤖 Respondió la IA</button>
       <button class="chip ${filtro==='vendidas'?'on':''}" onclick="setFiltro('vendidas')">💰 Vendidas</button>
       <button class="chip ${filtro==='todas'?'on':''}" onclick="setFiltro('todas')">Todas</button>
       ${autoOn?`<button class="chip ${filtro==='cola'?'on':''}" onclick="setFiltro('cola')">⏱ En cola</button>`:''}
@@ -961,6 +1323,7 @@ async function renderRevisar(){
   if(filtro==='buenas') path+='&calif=bien';
   if(filtro==='sinresp') path+='&sin_responder=1';
   if(filtro==='vendidas') path+='&vendidas=1';
+  if(filtro==='auto') path+='&auto=1';
   if(busca)  path+='&busca='+encodeURIComponent(busca);
   if(fDesde) path+='&desde='+fDesde;
   if(fHasta) path+='&hasta='+fHasta;
@@ -1055,7 +1418,7 @@ function cardHTML(q){
     </div>
     <div class="fix" id="hilo${q.id}" style="background:var(--soft);border-radius:12px;padding:0"></div>
     <div class="fix" id="fix${q.id}">
-      <textarea id="fixt${q.id}" placeholder="¿Cómo debería haber contestado?">${esc(q.correccion||'')}</textarea>
+      <textarea id="fixt${q.id}" placeholder="¿Cómo debería haber contestado?  (tip: escribí # para pegar el link de una publicación)">${esc(q.correccion||'')}</textarea>
       <div class="fixrow">
         <label><input type="checkbox" id="regla${q.id}"> Guardar como regla</label>
         <select id="ambito${q.id}" onchange="ambitoCambio(${q.id})">
@@ -1074,7 +1437,7 @@ function cardHTML(q){
       </div>
     </div>
     <div class="fix" id="resp${q.id}">
-      <textarea id="respt${q.id}" placeholder="Tu respuesta al comprador…">${esc(q.ia_respuesta&&!String(q.ia_respuesta).startsWith('ERROR')?q.ia_respuesta:'')}</textarea>
+      <textarea id="respt${q.id}" placeholder="Tu respuesta al comprador…  (tip: escribí # para pegar el link de una publicación)">${esc(q.ia_respuesta&&!String(q.ia_respuesta).startsWith('ERROR')?q.ia_respuesta:'')}</textarea>
       <div class="fixrow">
         <label><input type="checkbox" id="reglaR${q.id}"> Guardar como regla</label>
         <select id="ambitoR${q.id}" onchange="ambitoCambioR(${q.id})">
@@ -1103,14 +1466,75 @@ function errorHumano(msg){
   const m=String(msg||'');
   if(m.includes('not_active_item')||m.includes('Item must be active'))
     return 'La publicación está PAUSADA o FINALIZADA: Mercado Libre no permite responder preguntas de publicaciones inactivas. Si la reactivás, volvé a la pregunta y reenviá desde "Corregir".';
-  if(m.includes('question_already_answered')||m.includes('already answered'))
-    return 'Esta pregunta YA fue respondida (quizás desde Mercado Libre directo u otra herramienta). No se puede responder dos veces.';
+  if(m.includes('not_unanswered_question')||m.includes('question_already_answered')||m.includes('already answered'))
+    return 'Esta pregunta YA estaba respondida en Mercado Libre (se respondió desde otro lado). No se puede responder dos veces.';
   if(m.includes('question_deleted')||m.includes('not_found'))
     return 'La pregunta ya no existe en Mercado Libre (el comprador la borró o ML la eliminó).';
   if(m.includes('invalid_token')||m.includes('401')||m.includes('403'))
     return 'Problema de permisos con Mercado Libre. Puede que haya que renovar la vinculación de la cuenta en Configuración.';
   return m; // si no lo conocemos, mostramos el original
 }
+
+// ===== AUTOCOMPLETADO DE PUBLICACIONES: escribís "#" y buscás por SKU o título =====
+// Aparece un listado; al elegir, pega el link de la publicación en la respuesta.
+let _menPop=null, _menTa=null, _menSel=0, _menItems=[], _menTimer=null;
+function _menCerrar(){ if(_menPop){ _menPop.remove(); _menPop=null; } _menItems=[]; _menTa=null; }
+function _menTermino(ta){
+  const hasta=ta.value.slice(0, ta.selectionStart);
+  const m=hasta.match(/(^|\s)#([^\s#]{0,40})$/);
+  return m ? m[2] : null;                      // null = no estamos escribiendo una mención
+}
+document.addEventListener('input', e=>{
+  const ta=e.target;
+  if(!(ta instanceof HTMLTextAreaElement) || !ta.closest('.fix')) return;
+  const q=_menTermino(ta);
+  clearTimeout(_menTimer);
+  if(q===null){ _menCerrar(); return; }
+  _menTa=ta;
+  if(q.length<2){ _menPintar([{aviso:'Seguí escribiendo el SKU o el título…'}]); return; }
+  _menTimer=setTimeout(async ()=>{
+    try{
+      const r=await api('/api/buscar-items?q='+encodeURIComponent(q));
+      if(_menTa!==ta || _menTermino(ta)===null) return;   // el usuario siguió escribiendo otra cosa
+      _menItems=r||[]; _menSel=0;
+      _menPintar(_menItems.length?_menItems:[{aviso:'Sin publicaciones para "'+q+'"'}]);
+    }catch(err){ _menPintar([{aviso:'No pude buscar: '+err.message}]); }
+  }, 260);
+});
+function _menPintar(items){
+  if(!_menTa) return;
+  if(!_menPop){ _menPop=document.createElement('div'); _menPop.className='men-pop'; document.body.appendChild(_menPop); }
+  const r=_menTa.getBoundingClientRect();
+  _menPop.style.left=(r.left+window.scrollX)+'px';
+  _menPop.style.top=(r.bottom+window.scrollY+4)+'px';
+  _menPop.innerHTML=items.map((it,i)=> it.aviso
+    ? `<div class="men-vacio">${esc(it.aviso)}</div>`
+    : `<div class="men-it ${i===_menSel?'sel':''}" onmousedown="event.preventDefault();_menElegir(${i})">
+         <img src="${esc(it.foto||'')}" alt="" onerror="this.style.visibility='hidden'">
+         <div class="tt"><b>${esc(it.titulo||it.id)}</b>
+           <span class="hint">${esc(it.sku||it.id)}${it.pausada?' · ⏸ pausada':''}</span></div>
+       </div>`).join('');
+}
+function _menElegir(i){
+  const it=_menItems[i]; if(!it||!_menTa) return;
+  const ta=_menTa;
+  const hasta=ta.value.slice(0, ta.selectionStart);
+  const m=hasta.match(/(^|\s)#([^\s#]{0,40})$/);
+  if(!m){ _menCerrar(); return; }
+  const ini=hasta.length-m[0].length+m[1].length;     // arranque del "#..."
+  const nuevo=ta.value.slice(0,ini)+it.link+' '+ta.value.slice(ta.selectionStart);
+  const cursor=ini+it.link.length+1;
+  ta.value=nuevo; ta.focus(); ta.setSelectionRange(cursor,cursor);
+  _menCerrar();
+}
+document.addEventListener('keydown', e=>{
+  if(!_menPop || !_menItems.length) return;
+  if(e.key==='ArrowDown'){ e.preventDefault(); _menSel=(_menSel+1)%_menItems.length; _menPintar(_menItems); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); _menSel=(_menSel-1+_menItems.length)%_menItems.length; _menPintar(_menItems); }
+  else if(e.key==='Enter'||e.key==='Tab'){ e.preventDefault(); _menElegir(_menSel); }
+  else if(e.key==='Escape'){ _menCerrar(); }
+});
+document.addEventListener('click', e=>{ if(_menPop && !e.target.closest('.men-pop')) _menCerrar(); });
 
 // ===== TOAST: confirmacion flotante con tilde verde (1 seg, se va sola) =====
 let _toastTimer=null;
@@ -1167,7 +1591,11 @@ async function responderYo(id){
 
   const btn=document.getElementById('respbtn'+id); btn.disabled=true; btn.textContent='Enviando…';
   try{
-    await post('/api/responder',{id,texto});
+    const r=await post('/api/responder',{id,texto});
+    if(r && r.ya_respondida){
+      alert('Esta pregunta ya estaba respondida en Mercado Libre (se contestó desde otro lado).\n\nYa la sincronicé: vas a ver la respuesta real y sale de las pendientes.');
+      loadStats(); renderRevisar(); return;
+    }
     if(reglaBody){
       try{ await post('/api/regla',reglaBody); toast('Enviada + regla guardada'); }
       catch(e){ toast('Enviada al comprador'); alert('Se envió OK, pero la regla no se pudo guardar: '+e.message); }
@@ -1228,7 +1656,11 @@ async function _guardarFixReal(id,enviar=false){
   if(enviar){
     if(!correccion){ alert('Escribí la corrección antes de enviar'); return; }
     try{
-      await post('/api/responder',{id,texto:correccion});
+      const r=await post('/api/responder',{id,texto:correccion});
+      if(r && r.ya_respondida){
+        alert('Se guardó la corrección.\n\nOjo: esta pregunta ya estaba respondida en Mercado Libre (se contestó desde otro lado), así que no se reenvió. Ya la sincronicé.');
+        loadStats(); setTimeout(()=>renderRevisar(),300); return;
+      }
       toast('Enviada al comprador');
     }catch(e){ alert('Se guardó la corrección, pero NO se pudo enviar: '+errorHumano(e.message)); }
   }
@@ -1678,6 +2110,14 @@ async function renderAjustes(){
     </div>
 
     ${['master','dueno','gerente'].includes(USUARIO&&USUARIO.rol)?`
+    ${['master','dueno','gerente'].includes(USUARIO&&USUARIO.rol)?`
+    <div class="form">
+      <b style="font-size:16px">🔄 Sincronizar catálogo</b>
+      <div class="hint">Esto corre <b>solo, una vez al día</b> (trayendo únicamente lo nuevo o modificado), así el buscador con # y la búsqueda por color conocen todo tu catálogo. El botón es solo por si subiste productos recién y no querés esperar.</div>
+      <button class="btn ghost" onclick="syncCatalogo()" id="btnSync" style="margin-top:8px;width:fit-content">🔄 Forzar ahora</button>
+      <div id="syncResu" class="hint" style="margin-top:6px"></div>
+    </div>`:''}
+
     <div class="form">
       <b style="font-size:16px">🤖 Con qué IA responde esta cuenta</b>
       <div class="hint">Elegí el motor que redacta las respuestas. Podés probar las dos abajo antes de decidir.</div>
