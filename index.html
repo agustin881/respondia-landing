@@ -372,7 +372,7 @@
 
 <header>
   <div class="bar">
-    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v9.9</span></div>
+    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v10.1</span></div>
     <button class="camp" id="camp" onclick="irA('sinresp')" title="Preguntas sin responder" style="display:none">🔔<span id="campN">0</span></button>
     <div id="userBadge" class="camp" style="display:none;cursor:default" title="Sesión activa"><span style="font-size:12px;font-weight:600"></span><a href="#" onclick="salirSesion();return false" style="font-size:11px;margin-left:6px">salir</a></div>
     <select id="cuentaSel" title="Cuenta"></select>
@@ -1414,6 +1414,7 @@ function cardHTML(q){
       ${q.estado==='programada' ? `<button class="ico amb" onclick="frenar(${q.id})">✋ Frenar envío</button>` : ''}
       ${puedeResponder ? `<button class="ico blu" onclick="toggleResponder(${q.id})">✈️ Responder yo</button>` : ''}
       ${q.comprador_id?`<button class="ico" style="background:var(--soft);color:var(--ink)" onclick="verHilo(${q.id})">💬 Conversación</button>`:''}
+      ${puedeEliminar()?`<button class="ico" style="background:rgba(248,113,113,.12);color:var(--red)" onclick="eliminarPregunta(${q.id})" title="Elimina la pregunta en Mercado Libre y del panel">🗑</button>`:''}
       ${yaCalif}
     </div>
     <div class="fix" id="hilo${q.id}" style="background:var(--soft);border-radius:12px;padding:0"></div>
@@ -1592,6 +1593,7 @@ async function responderYo(id){
   const btn=document.getElementById('respbtn'+id); btn.disabled=true; btn.textContent='Enviando…';
   try{
     const r=await post('/api/responder',{id,texto});
+    if(r && r.reactivada) toast('Estaba pausada: la activé un instante y la volví a pausar');
     if(r && r.ya_respondida){
       alert('Esta pregunta ya estaba respondida en Mercado Libre (se contestó desde otro lado).\n\nYa la sincronicé: vas a ver la respuesta real y sale de las pendientes.');
       loadStats(); renderRevisar(); return;
@@ -1657,6 +1659,7 @@ async function _guardarFixReal(id,enviar=false){
     if(!correccion){ alert('Escribí la corrección antes de enviar'); return; }
     try{
       const r=await post('/api/responder',{id,texto:correccion});
+      if(r && r.reactivada) toast('Estaba pausada: la activé un instante y la volví a pausar');
       if(r && r.ya_respondida){
         alert('Se guardó la corrección.\n\nOjo: esta pregunta ya estaba respondida en Mercado Libre (se contestó desde otro lado), así que no se reenvió. Ya la sincronicé.');
         loadStats(); setTimeout(()=>renderRevisar(),300); return;
@@ -2323,10 +2326,33 @@ async function guardarLimite(){
     alert('Límite guardado ✓'); loadStats(); renderAjustes();
   }catch(e){ alert('Error: '+e.message); }
 }
+function puedeEliminar(){
+  if(!USUARIO) return false;
+  return USUARIO.rol==='master'||USUARIO.rol==='dueno'||!!(USUARIO.permisos&&USUARIO.permisos.eliminar);
+}
+async function eliminarPregunta(id){
+  if(!confirm('Se va a ELIMINAR esta pregunta en Mercado Libre y del panel.\n\nEsto NO se puede deshacer. ¿Confirmás?')) return;
+  try{
+    await post('/api/eliminar-pregunta',{id});
+    toast('Pregunta eliminada');
+    despedirCard('q'+id); loadStats();
+  }catch(e){ alert('No se pudo eliminar: '+errorHumano(e.message)); }
+}
+let _usuariosCache=[];
+async function togglePermisoEliminar(id,valor){
+  const u=_usuariosCache.find(x=>x.id===id); if(!u) return;
+  const permisos=Object.assign({},u.permisos||{},{eliminar:!!valor});
+  try{
+    await post('/api/usuarios/editar',{id,permisos});
+    u.permisos=permisos;
+    toast(valor?'Ahora puede eliminar preguntas':'Ya no puede eliminar preguntas');
+  }catch(e){ alert('No se pudo guardar: '+e.message); cargarUsuarios(); }
+}
 async function cargarUsuarios(){
   const box=document.getElementById('listaUsuarios'); if(!box) return;
   try{
     const us=await api('/api/usuarios');
+    _usuariosCache=us;
     if(!us.length){ box.textContent='Todavía no hay colaboradores.'; return; }
     box.innerHTML=us.map(u=>`
       <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)">
@@ -2334,6 +2360,7 @@ async function cargarUsuarios(){
           <div class="hint">${esc(u.rol)}${u.rol==='operador'&&u.permisos?' · '+Object.keys(u.permisos).filter(k=>u.permisos[k]).join(', '):''}</div></div>
         <span style="font-size:12px;color:${u.activo?'var(--green)':'var(--muted)'}">${u.activo?'activo':'desactivado'}</span>
         ${u.rol!=='master'&&USUARIO.rol==='master'?`<button class="btn ghost sm" onclick="hacerMaster(${u.id},'${esc(u.email)}')" title="Promover a master (ve TODAS las cuentas)">👑</button>`:''}
+        ${u.rol!=='master'&&u.rol!=='dueno'?`<label class="hint" style="display:flex;align-items:center;gap:4px;cursor:pointer" title="Puede eliminar preguntas en Mercado Libre"><input type="checkbox" ${u.permisos&&u.permisos.eliminar?'checked':''} onchange="togglePermisoEliminar(${u.id},this.checked)">🗑 eliminar</label>`:''}
         ${u.rol!=='master'?`<button class="btn ghost sm" onclick="toggleUsuario(${u.id},${!u.activo})">${u.activo?'Desactivar':'Activar'}</button>`:''}
       </div>`).join('');
   }catch(e){ box.textContent='No pude cargar usuarios: '+e.message; }
