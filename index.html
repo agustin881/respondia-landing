@@ -372,7 +372,7 @@
 
 <header>
   <div class="bar">
-    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v10.1</span></div>
+    <div class="brand"><span class="dot" style="background:transparent;padding:0"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block"><path fill="#1f6bf2" d="M24 46 C24 24 36 20 50 20 L70 20 C90 20 98 30 98 46 L98 48 C98 61 92 68 84 70 L97 95 C99 99 98 104 92 104 L86 104 C83 104 81 102 80 100 L64 75 L47 98 Q45 100 41 100 L34 100 C27 100 24 95 24 88 Z"/><path fill="#fff" d="M54 32 L74 32 C86 32 90 39 90 46 C90 53 86 60 74 60 L61 60 L42 80 L44 57 C41 55 40 51 40 46 C40 36 45 32 54 32 Z"/><circle cx="57" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="67" cy="46" r="4.8" fill="#1f6bf2"/><circle cx="77" cy="46" r="4.8" fill="#1f6bf2"/></svg></span> RespondIA <span style="font-size:11px;color:var(--muted);font-weight:600">v10.2</span></div>
     <button class="camp" id="camp" onclick="irA('sinresp')" title="Preguntas sin responder" style="display:none">🔔<span id="campN">0</span></button>
     <div id="userBadge" class="camp" style="display:none;cursor:default" title="Sesión activa"><span style="font-size:12px;font-weight:600"></span><a href="#" onclick="salirSesion();return false" style="font-size:11px;margin-left:6px">salir</a></div>
     <select id="cuentaSel" title="Cuenta"></select>
@@ -2328,7 +2328,9 @@ async function guardarLimite(){
 }
 function puedeEliminar(){
   if(!USUARIO) return false;
-  return USUARIO.rol==='master'||USUARIO.rol==='dueno'||!!(USUARIO.permisos&&USUARIO.permisos.eliminar);
+  if(USUARIO.rol==='master') return true;
+  if(USUARIO.rol==='dueno') return !(USUARIO.permisos&&USUARIO.permisos.eliminar===false);
+  return !!(USUARIO.permisos&&USUARIO.permisos.eliminar);
 }
 async function eliminarPregunta(id){
   if(!confirm('Se va a ELIMINAR esta pregunta en Mercado Libre y del panel.\n\nEsto NO se puede deshacer. ¿Confirmás?')) return;
@@ -2360,7 +2362,7 @@ async function cargarUsuarios(){
           <div class="hint">${esc(u.rol)}${u.rol==='operador'&&u.permisos?' · '+Object.keys(u.permisos).filter(k=>u.permisos[k]).join(', '):''}</div></div>
         <span style="font-size:12px;color:${u.activo?'var(--green)':'var(--muted)'}">${u.activo?'activo':'desactivado'}</span>
         ${u.rol!=='master'&&USUARIO.rol==='master'?`<button class="btn ghost sm" onclick="hacerMaster(${u.id},'${esc(u.email)}')" title="Promover a master (ve TODAS las cuentas)">👑</button>`:''}
-        ${u.rol!=='master'&&u.rol!=='dueno'?`<label class="hint" style="display:flex;align-items:center;gap:4px;cursor:pointer" title="Puede eliminar preguntas en Mercado Libre"><input type="checkbox" ${u.permisos&&u.permisos.eliminar?'checked':''} onchange="togglePermisoEliminar(${u.id},this.checked)">🗑 eliminar</label>`:''}
+        ${u.rol!=='master'?`<label class="hint" style="display:flex;align-items:center;gap:4px;cursor:pointer" title="Puede eliminar preguntas en Mercado Libre"><input type="checkbox" ${u.rol==='dueno'?(!(u.permisos&&u.permisos.eliminar===false)?'checked':''):(u.permisos&&u.permisos.eliminar?'checked':'')} onchange="togglePermisoEliminar(${u.id},this.checked)">🗑 eliminar</label>`:`<label class="hint" style="display:flex;align-items:center;gap:4px" title="El master siempre puede"><input type="checkbox" checked disabled>🗑 eliminar</label>`}
         ${u.rol!=='master'?`<button class="btn ghost sm" onclick="toggleUsuario(${u.id},${!u.activo})">${u.activo?'Desactivar':'Activar'}</button>`:''}
       </div>`).join('');
   }catch(e){ box.textContent='No pude cargar usuarios: '+e.message; }
